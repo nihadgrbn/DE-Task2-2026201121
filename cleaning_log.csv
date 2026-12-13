@@ -1,0 +1,5 @@
+addım,əvvəl_sətir,sonra_sətir,təsir_edən_sətir,səbəb
+customers: dublikatların silinməsi,2146,2121,25,Unikallıq: eyni customer_id təkrarları
+customers: şəhər standartlaşdırılması,2121,2121,1278,Ardıcıllıq: 11 variant -> 4 vahid şəhər adı
+customers: telefon standartlaşdırılması,2121,2121,1417,Ardıcıllıq: vahid +994 XX XXXXXXX formatı
+customers: boş email saxlanıldı,2121,2121,70,Tamlıq: email gəlir analizinə təsir etmir
