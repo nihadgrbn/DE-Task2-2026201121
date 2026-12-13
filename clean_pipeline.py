@@ -120,6 +120,39 @@ def clean_orders_values(orders: pd.DataFrame, log: list) -> pd.DataFrame:
     ))
 
     return orders
+def merge_data(orders: pd.DataFrame, customers: pd.DataFrame, log: list) -> pd.DataFrame:
+    before = len(orders)
+    merged = pd.merge(
+        orders,
+        customers,
+        on="customer_id",
+        how="left",
+        validate="many_to_one",
+        indicator=True,
+    )
+    print("\nMerge indicator paylanması:\n", merged["_merge"].value_counts())
+
+    orphan_cnt = int((merged["_merge"] == "left_only").sum())
+    df = merged[merged["_merge"] == "both"].drop(columns=["_merge"]).copy()
+    log.append((
+        "merge: müştərisi tapılmayan sifarişlərin silinməsi",
+        before, len(df), orphan_cnt,
+        "Düzgünlük: customers cədvəlində olmayan customer_id (2122-2151)"
+    ))
+    return df
+
+def check_duplicate_customer_impact(orders: pd.DataFrame, customers_raw: pd.DataFrame, clean_df: pd.DataFrame):
+    comp_clean = clean_df[clean_df["status"] == "completed"]
+    comp_orders = orders[orders["status"] == "completed"]
+    merged_dup = pd.merge(comp_orders, customers_raw, on="customer_id", how="inner")
+
+    rev_clean = comp_clean["amount"].sum()
+    rev_dup = merged_dup["amount"].sum()
+    diff = rev_dup - rev_clean
+    print(f"\n[Maraqlı sual] Dublikat müştərilərin gəlirə təsiri:")
+    print(f"  Təmiz cəmi gəlir: {rev_clean:.2f} ({len(comp_clean)} sətir)")
+    print(f"  Dublikatlarla gəlir: {rev_dup:.2f} ({len(merged_dup)} sətir)")
+    print(f"  Süni artım: +{diff:.2f} (+{diff / rev_clean * 100:.2f}%)")
 def main():
     log = []
     customers_raw = pd.read_json(CUSTOMERS_FILE, lines=True)
@@ -128,14 +161,15 @@ def main():
     customers = clean_customers(customers_raw, log)
     orders = clean_orders_basic(orders_raw, log)
     orders = clean_orders_values(orders, log)
+    df = merge_data(orders, customers, log)
+
+    check_duplicate_customer_impact(orders, customers_raw, df)
 
     log_df = pd.DataFrame(log, columns=["addım", "əvvəl_sətir", "sonra_sətir", "təsir_edən_sətir", "səbəb"])
     log_df.to_csv("cleaning_log.csv", index=False)
 
-    print("Orders shape (tam təmizlənmiş):", orders.shape)
-    print("Amount min/max:", orders["amount"].min(), "/", orders["amount"].max())
-    print("Date min/max:", orders["order_date"].min().date(), "/", orders["order_date"].max().date())
-    print("\nCleaning log:\n", log_df.to_string(index=False))
+    print("\nYekun birləşdirilmiş shape:", df.shape)
+    print("\nYekun cleaning_log.csv:\n", log_df.to_string(index=False))
 
 if __name__ == "__main__":
     main()

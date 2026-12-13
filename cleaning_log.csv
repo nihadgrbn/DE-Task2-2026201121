@@ -9,3 +9,4 @@ orders: boş (N/A) məbləğlərin silinməsi,61121,60938,183,Tamlıq: məbləğ
 orders: mənfi məbləğlərin silinməsi,60938,60594,344,Düzgünlük: sifariş məbləği <= 0 ola bilməz
 orders: ekstremal outlier-lərin silinməsi (>1000),60594,60464,130,Dəqiqlik: 500x xətalı məbləğlər (1475-116215 aralığı)
 orders: gələcək tarixlərin silinməsi (>2026),60464,60362,102,Vaxtında olma: 15.03.2027 gələcək tarix xətası
+merge: müştərisi tapılmayan sifarişlərin silinməsi,60362,59524,838,Düzgünlük: customers cədvəlində olmayan customer_id (2122-2151)
