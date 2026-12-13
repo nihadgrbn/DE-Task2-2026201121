@@ -60,18 +60,39 @@ def clean_customers(customers: pd.DataFrame, log: list) -> pd.DataFrame:
     ))
 
     return customers
+def clean_orders_basic(orders: pd.DataFrame, log: list) -> pd.DataFrame:
+    # 1. Tam dublikat sifarişlərin silinməsi
+    before = len(orders)
+    orders = orders.drop_duplicates(keep="first").copy()
+    log.append((
+        "orders: dublikatların silinməsi",
+        before, len(orders), before - len(orders),
+        "Unikallıq: tam dublikat sətirlər"
+    ))
 
+    # 2. Status standartlaşdırılması ('Completed' -> 'completed')
+    orig_status = orders["status"].copy()
+    orders["status"] = orders["status"].str.strip().str.lower()
+    log.append((
+        "orders: status standartlaşdırılması",
+        len(orders), len(orders), int((orig_status != orders["status"]).sum()),
+        "Ardıcıllıq: 'Completed' -> 'completed'"
+    ))
+
+    return orders
 def main():
     log = []
     customers_raw = pd.read_json(CUSTOMERS_FILE, lines=True)
+    orders_raw = pd.read_csv(ORDERS_FILE)
+
     customers = clean_customers(customers_raw, log)
+    orders = clean_orders_basic(orders_raw, log)
 
     log_df = pd.DataFrame(log, columns=["addım", "əvvəl_sətir", "sonra_sətir", "təsir_edən_sətir", "səbəb"])
     log_df.to_csv("cleaning_log.csv", index=False)
 
-    print("Təmizlənmiş customers shape:", customers.shape)
-    print("\nCity value_counts:\n", customers["city"].value_counts(dropna=False))
-    print("\nNümunə telefonlar:\n", customers["phone"].head(5))
+    print("Orders shape (basic clean sonrası):", orders.shape)
+    print("\nStatus value_counts:\n", orders["status"].value_counts(dropna=False))
     print("\nCleaning log:\n", log_df.to_string(index=False))
 
 if __name__ == "__main__":
