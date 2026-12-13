@@ -5,3 +5,7 @@ customers: telefon standartlaşdırılması,2121,2121,1417,Ardıcıllıq: vahid 
 customers: boş email saxlanıldı,2121,2121,70,Tamlıq: email gəlir analizinə təsir etmir
 orders: dublikatların silinməsi,61489,61121,368,Unikallıq: tam dublikat sətirlər
 orders: status standartlaşdırılması,61121,61121,15251,Ardıcıllıq: 'Completed' -> 'completed'
+orders: boş (N/A) məbləğlərin silinməsi,61121,60938,183,Tamlıq: məbləği olmayan sifariş gəlir hesabına qatıla bilməz
+orders: mənfi məbləğlərin silinməsi,60938,60594,344,Düzgünlük: sifariş məbləği <= 0 ola bilməz
+orders: ekstremal outlier-lərin silinməsi (>1000),60594,60464,130,Dəqiqlik: 500x xətalı məbləğlər (1475-116215 aralığı)
+orders: gələcək tarixlərin silinməsi (>2026),60464,60362,102,Vaxtında olma: 15.03.2027 gələcək tarix xətası

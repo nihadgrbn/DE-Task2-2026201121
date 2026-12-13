@@ -80,6 +80,46 @@ def clean_orders_basic(orders: pd.DataFrame, log: list) -> pd.DataFrame:
     ))
 
     return orders
+def clean_orders_values(orders: pd.DataFrame, log: list) -> pd.DataFrame:
+    # 1. Boş (N/A) məbləğlərin silinməsi
+    before = len(orders)
+    orders["amount"] = pd.to_numeric(orders["amount"], errors="coerce")
+    orders = orders.dropna(subset=["amount"]).copy()
+    log.append((
+        "orders: boş (N/A) məbləğlərin silinməsi",
+        before, len(orders), before - len(orders),
+        "Tamlıq: məbləği olmayan sifariş gəlir hesabına qatıla bilməz"
+    ))
+
+    # 2. Mənfi məbləğlərin silinməsi
+    before = len(orders)
+    orders = orders[orders["amount"] > 0].copy()
+    log.append((
+        "orders: mənfi məbləğlərin silinməsi",
+        before, len(orders), before - len(orders),
+        "Düzgünlük: sifariş məbləği <= 0 ola bilməz"
+    ))
+
+    # 3. Ekstremal outlier-lərin silinməsi (> 1000)
+    before = len(orders)
+    orders = orders[orders["amount"] <= 1000].copy()
+    log.append((
+        "orders: ekstremal outlier-lərin silinməsi (>1000)",
+        before, len(orders), before - len(orders),
+        "Dəqiqlik: 500x xətalı məbləğlər (1475-116215 aralığı)"
+    ))
+
+    # 4. Gələcək tarixlərin silinməsi (> 2026-12-31)
+    before = len(orders)
+    orders["order_date"] = pd.to_datetime(orders["order_date"], format="%d.%m.%Y", errors="coerce")
+    orders = orders[orders["order_date"] <= "2026-12-31"].copy()
+    log.append((
+        "orders: gələcək tarixlərin silinməsi (>2026)",
+        before, len(orders), before - len(orders),
+        "Vaxtında olma: 15.03.2027 gələcək tarix xətası"
+    ))
+
+    return orders
 def main():
     log = []
     customers_raw = pd.read_json(CUSTOMERS_FILE, lines=True)
@@ -87,12 +127,14 @@ def main():
 
     customers = clean_customers(customers_raw, log)
     orders = clean_orders_basic(orders_raw, log)
+    orders = clean_orders_values(orders, log)
 
     log_df = pd.DataFrame(log, columns=["addım", "əvvəl_sətir", "sonra_sətir", "təsir_edən_sətir", "səbəb"])
     log_df.to_csv("cleaning_log.csv", index=False)
 
-    print("Orders shape (basic clean sonrası):", orders.shape)
-    print("\nStatus value_counts:\n", orders["status"].value_counts(dropna=False))
+    print("Orders shape (tam təmizlənmiş):", orders.shape)
+    print("Amount min/max:", orders["amount"].min(), "/", orders["amount"].max())
+    print("Date min/max:", orders["order_date"].min().date(), "/", orders["order_date"].max().date())
     print("\nCleaning log:\n", log_df.to_string(index=False))
 
 if __name__ == "__main__":
