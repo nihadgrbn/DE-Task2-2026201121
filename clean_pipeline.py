@@ -153,6 +153,48 @@ def check_duplicate_customer_impact(orders: pd.DataFrame, customers_raw: pd.Data
     print(f"  Təmiz cəmi gəlir: {rev_clean:.2f} ({len(comp_clean)} sətir)")
     print(f"  Dublikatlarla gəlir: {rev_dup:.2f} ({len(merged_dup)} sətir)")
     print(f"  Süni artım: +{diff:.2f} (+{diff / rev_clean * 100:.2f}%)")
+
+
+def run_analytics(df: pd.DataFrame):
+    completed = df[df["status"] == "completed"].copy()
+    completed["month"] = completed["order_date"].dt.month
+
+    # 4(a) Şəhər x Ay gəlir pivot cədvəli
+    pivot = completed.pivot_table(
+        index="city", columns="month", values="amount", aggfunc="sum"
+    ).round(2)
+    print("\n=== 4(a) ŞƏHƏR x AY GƏLİR PİVOT CƏDVƏLİ (COMPLETED) ===")
+    print(pivot.to_string())
+
+    # 4(b) Müştərinin 1-ci və 2-ci sifarişi arasındakı günlərin medianası
+    ordered = df.sort_values(["customer_id", "order_date", "order_id"])
+    ordered["rank"] = ordered.groupby("customer_id").cumcount() + 1
+    first_two = ordered[ordered["rank"].isin([1, 2])].pivot(
+        index="customer_id", columns="rank", values="order_date"
+    ).dropna()
+    median_all = (first_two[2] - first_two[1]).dt.days.median()
+
+    comp_ord = completed.sort_values(["customer_id", "order_date", "order_id"])
+    comp_ord["rank"] = comp_ord.groupby("customer_id").cumcount() + 1
+    first_two_comp = comp_ord[comp_ord["rank"].isin([1, 2])].pivot(
+        index="customer_id", columns="rank", values="order_date"
+    ).dropna()
+    median_comp = (first_two_comp[2] - first_two_comp[1]).dt.days.median()
+
+    print(f"\n=== 4(b) 1-Cİ VƏ 2-Cİ SİFARİŞ ARASI MEDİAN GÜN ===")
+    print(f"  Bütün təmizlənmiş sifarişlər üzrə: {median_all:.1f} gün")
+    print(f"  Yalnız completed sifarişlər üzrə:  {median_comp:.1f} gün")
+
+    # 4(c) Gəlirin ən çox olduğu ay və şəhər
+    rev_month = completed.groupby("month")["amount"].sum().round(2)
+    rev_city = completed.groupby("city")["amount"].sum().round(2)
+    top_cell = pivot.stack().idxmax()
+
+    print(f"\n=== 4(c) ƏN ÇOX GƏLİR ===")
+    print(f"  Ən çox gəlirli ay:    {rev_month.idxmax()}-ci ay ({rev_month.max():.2f})")
+    print(f"  Ən çox gəlirli şəhər: {rev_city.idxmax()} ({rev_city.max():.2f})")
+    print(f"  Ən yüksək xana:       {top_cell} ({pivot.stack().max():.2f})")
+
 def main():
     log = []
     customers_raw = pd.read_json(CUSTOMERS_FILE, lines=True)
@@ -164,12 +206,10 @@ def main():
     df = merge_data(orders, customers, log)
 
     check_duplicate_customer_impact(orders, customers_raw, df)
+    run_analytics(df)
 
     log_df = pd.DataFrame(log, columns=["addım", "əvvəl_sətir", "sonra_sətir", "təsir_edən_sətir", "səbəb"])
     log_df.to_csv("cleaning_log.csv", index=False)
-
-    print("\nYekun birləşdirilmiş shape:", df.shape)
-    print("\nYekun cleaning_log.csv:\n", log_df.to_string(index=False))
 
 if __name__ == "__main__":
     main()
